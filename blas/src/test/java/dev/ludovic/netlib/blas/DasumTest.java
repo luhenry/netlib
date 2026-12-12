@@ -61,6 +61,15 @@ public class DasumTest extends BLASTest {
 
     @ParameterizedTest
     @MethodSource("BLASImplementations")
+    void testAllSizes(BLAS blas) {
+        // Covers every split between the unrolled, single-vector and scalar loops.
+        for (int n = 0; n <= dXlong.length; n++) {
+            assertEquals(f2j.dasum(n, dXlong, 1), blas.dasum(n, dXlong, 1), depsilon, "n = " + n);
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("BLASImplementations")
     void testOutOfBound(BLAS blas) {
         assertThrows(java.lang.IndexOutOfBoundsException.class, () -> {
             blas.dasum(M + 1, dX, 1);

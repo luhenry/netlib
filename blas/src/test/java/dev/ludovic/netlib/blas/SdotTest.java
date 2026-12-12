@@ -42,6 +42,18 @@ public class SdotTest extends BLASTest {
 
     @ParameterizedTest
     @MethodSource("BLASImplementations")
+    void testAllSizes(BLAS blas) {
+        // Covers every split between the unrolled, single-vector and scalar loops.
+        for (int n = 0; n <= sXlong.length; n++) {
+            float expected = f2j.sdot(n, sXlong, 1, sYlong, 1);
+            // Float sums of a few hundred terms differ from the reference by a few
+            // ulps whatever the summation order, so scale the tolerance.
+            assertEquals(expected, blas.sdot(n, sXlong, 1, sYlong, 1), Math.max(sepsilon, 1e-6f * Math.abs(expected)), "n = " + n);
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("BLASImplementations")
     void testOutOfBound(BLAS blas) {
         assertThrows(java.lang.IndexOutOfBoundsException.class, () -> {
             blas.sdot(M + 1, sX, 1, sY, 1);
