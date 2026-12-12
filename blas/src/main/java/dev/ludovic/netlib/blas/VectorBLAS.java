@@ -50,18 +50,16 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
 
   protected double dasumK(int n, double[] x, int offsetx, int incx) {
     if (incx == 1) {
-      int i = 0;
-      double sum = 0;
       if (n >= UNROLL_MIN_VECTORS * DMAX.length()) {
-        i = loopBound(n, 4 * DMAX.length());
-        sum = dasumKUnrolled(i, x, offsetx);
+        return dasumKUnrolled(n, x, offsetx);
       }
-      DoubleVector vsum0 = DoubleVector.zero(DMAX);
+      int i = 0;
+      DoubleVector vsum = DoubleVector.zero(DMAX);
       for (; i < DMAX.loopBound(n); i += DMAX.length()) {
-        DoubleVector vx0 = DoubleVector.fromArray(DMAX, x, offsetx + i);
-        vsum0 = vx0.abs().add(vsum0);
+        DoubleVector vx = DoubleVector.fromArray(DMAX, x, offsetx + i);
+        vsum = vx.abs().add(vsum);
       }
-      sum += vsum0.reduceLanes(VectorOperators.ADD);
+      double sum = vsum.reduceLanes(VectorOperators.ADD);
       for (; i < n; i += 1) {
         sum += Math.abs(x[offsetx + i]);
       }
@@ -74,12 +72,13 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
   // Kept out of dasumK so that dasumK stays small enough to be inlined into
   // its callers, which matters for short vectors. Independent accumulators
   // let consecutive operations overlap instead of each waiting on the last.
-  private double dasumKUnrolled(int bound, double[] x, int offsetx) {
+  private double dasumKUnrolled(int n, double[] x, int offsetx) {
+    int i = 0;
     DoubleVector vsum0 = DoubleVector.zero(DMAX);
     DoubleVector vsum1 = DoubleVector.zero(DMAX);
     DoubleVector vsum2 = DoubleVector.zero(DMAX);
     DoubleVector vsum3 = DoubleVector.zero(DMAX);
-    for (int i = 0; i < bound; i += 4 * DMAX.length()) {
+    for (; i < loopBound(n, 4 * DMAX.length()); i += 4 * DMAX.length()) {
       DoubleVector vx0 = DoubleVector.fromArray(DMAX, x, offsetx + i);
       vsum0 = vx0.abs().add(vsum0);
       DoubleVector vx1 = DoubleVector.fromArray(DMAX, x, offsetx + i + DMAX.length());
@@ -89,23 +88,29 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
       DoubleVector vx3 = DoubleVector.fromArray(DMAX, x, offsetx + i + 3 * DMAX.length());
       vsum3 = vx3.abs().add(vsum3);
     }
-    return vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < DMAX.loopBound(n); i += DMAX.length()) {
+      DoubleVector vx0 = DoubleVector.fromArray(DMAX, x, offsetx + i);
+      vsum0 = vx0.abs().add(vsum0);
+    }
+    double sum = vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < n; i += 1) {
+      sum += Math.abs(x[offsetx + i]);
+    }
+    return sum;
   }
 
   protected float sasumK(int n, float[] x, int offsetx, int incx) {
     if (incx == 1) {
-      int i = 0;
-      float sum = 0;
       if (n >= UNROLL_MIN_VECTORS * FMAX.length()) {
-        i = loopBound(n, 4 * FMAX.length());
-        sum = sasumKUnrolled(i, x, offsetx);
+        return sasumKUnrolled(n, x, offsetx);
       }
-      FloatVector vsum0 = FloatVector.zero(FMAX);
+      int i = 0;
+      FloatVector vsum = FloatVector.zero(FMAX);
       for (; i < FMAX.loopBound(n); i += FMAX.length()) {
-        FloatVector vx0 = FloatVector.fromArray(FMAX, x, offsetx + i);
-        vsum0 = vx0.abs().add(vsum0);
+        FloatVector vx = FloatVector.fromArray(FMAX, x, offsetx + i);
+        vsum = vx.abs().add(vsum);
       }
-      sum += vsum0.reduceLanes(VectorOperators.ADD);
+      float sum = vsum.reduceLanes(VectorOperators.ADD);
       for (; i < n; i += 1) {
         sum += Math.abs(x[offsetx + i]);
       }
@@ -118,12 +123,13 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
   // Kept out of sasumK so that sasumK stays small enough to be inlined into
   // its callers, which matters for short vectors. Independent accumulators
   // let consecutive operations overlap instead of each waiting on the last.
-  private float sasumKUnrolled(int bound, float[] x, int offsetx) {
+  private float sasumKUnrolled(int n, float[] x, int offsetx) {
+    int i = 0;
     FloatVector vsum0 = FloatVector.zero(FMAX);
     FloatVector vsum1 = FloatVector.zero(FMAX);
     FloatVector vsum2 = FloatVector.zero(FMAX);
     FloatVector vsum3 = FloatVector.zero(FMAX);
-    for (int i = 0; i < bound; i += 4 * FMAX.length()) {
+    for (; i < loopBound(n, 4 * FMAX.length()); i += 4 * FMAX.length()) {
       FloatVector vx0 = FloatVector.fromArray(FMAX, x, offsetx + i);
       vsum0 = vx0.abs().add(vsum0);
       FloatVector vx1 = FloatVector.fromArray(FMAX, x, offsetx + i + FMAX.length());
@@ -133,7 +139,15 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
       FloatVector vx3 = FloatVector.fromArray(FMAX, x, offsetx + i + 3 * FMAX.length());
       vsum3 = vx3.abs().add(vsum3);
     }
-    return vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < FMAX.loopBound(n); i += FMAX.length()) {
+      FloatVector vx0 = FloatVector.fromArray(FMAX, x, offsetx + i);
+      vsum0 = vx0.abs().add(vsum0);
+    }
+    float sum = vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < n; i += 1) {
+      sum += Math.abs(x[offsetx + i]);
+    }
+    return sum;
   }
 
   protected void daxpyK(int n, double alpha, double[] x, int offsetx, int incx, double[] y, int offsety, int incy) {
@@ -174,19 +188,17 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
 
   protected double ddotK(int n, double[] x, int offsetx, int incx, double[] y, int offsety, int incy) {
     if (incx == 1 && incy == 1) {
-      int i = 0;
-      double sum = 0;
       if (n >= UNROLL_MIN_VECTORS * DMAX.length()) {
-        i = loopBound(n, 4 * DMAX.length());
-        sum = ddotKUnrolled(i, x, offsetx, y, offsety);
+        return ddotKUnrolled(n, x, offsetx, y, offsety);
       }
-      DoubleVector vsum0 = DoubleVector.zero(DMAX);
+      int i = 0;
+      DoubleVector vsum = DoubleVector.zero(DMAX);
       for (; i < DMAX.loopBound(n); i += DMAX.length()) {
-        DoubleVector vx0 = DoubleVector.fromArray(DMAX, x, offsetx + i);
-        DoubleVector vy0 = DoubleVector.fromArray(DMAX, y, offsety + i);
-        vsum0 = vx0.fma(vy0, vsum0);
+        DoubleVector vx = DoubleVector.fromArray(DMAX, x, offsetx + i);
+        DoubleVector vy = DoubleVector.fromArray(DMAX, y, offsety + i);
+        vsum = vx.fma(vy, vsum);
       }
-      sum += vsum0.reduceLanes(VectorOperators.ADD);
+      double sum = vsum.reduceLanes(VectorOperators.ADD);
       for (; i < n; i += 1) {
         sum += x[offsetx + i] * y[offsety + i];
       }
@@ -199,12 +211,13 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
   // Kept out of ddotK so that ddotK stays small enough to be inlined into
   // its callers, which matters for short vectors. Independent accumulators
   // let consecutive operations overlap instead of each waiting on the last.
-  private double ddotKUnrolled(int bound, double[] x, int offsetx, double[] y, int offsety) {
+  private double ddotKUnrolled(int n, double[] x, int offsetx, double[] y, int offsety) {
+    int i = 0;
     DoubleVector vsum0 = DoubleVector.zero(DMAX);
     DoubleVector vsum1 = DoubleVector.zero(DMAX);
     DoubleVector vsum2 = DoubleVector.zero(DMAX);
     DoubleVector vsum3 = DoubleVector.zero(DMAX);
-    for (int i = 0; i < bound; i += 4 * DMAX.length()) {
+    for (; i < loopBound(n, 4 * DMAX.length()); i += 4 * DMAX.length()) {
       DoubleVector vx0 = DoubleVector.fromArray(DMAX, x, offsetx + i);
       DoubleVector vy0 = DoubleVector.fromArray(DMAX, y, offsety + i);
       vsum0 = vx0.fma(vy0, vsum0);
@@ -218,24 +231,31 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
       DoubleVector vy3 = DoubleVector.fromArray(DMAX, y, offsety + i + 3 * DMAX.length());
       vsum3 = vx3.fma(vy3, vsum3);
     }
-    return vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < DMAX.loopBound(n); i += DMAX.length()) {
+      DoubleVector vx0 = DoubleVector.fromArray(DMAX, x, offsetx + i);
+      DoubleVector vy0 = DoubleVector.fromArray(DMAX, y, offsety + i);
+      vsum0 = vx0.fma(vy0, vsum0);
+    }
+    double sum = vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < n; i += 1) {
+      sum += x[offsetx + i] * y[offsety + i];
+    }
+    return sum;
   }
 
   protected float sdotK(int n, float[] x, int offsetx, int incx, float[] y, int offsety, int incy) {
     if (incx == 1 && incy == 1) {
-      int i = 0;
-      float sum = 0;
       if (n >= UNROLL_MIN_VECTORS * FMAX.length()) {
-        i = loopBound(n, 4 * FMAX.length());
-        sum = sdotKUnrolled(i, x, offsetx, y, offsety);
+        return sdotKUnrolled(n, x, offsetx, y, offsety);
       }
-      FloatVector vsum0 = FloatVector.zero(FMAX);
+      int i = 0;
+      FloatVector vsum = FloatVector.zero(FMAX);
       for (; i < FMAX.loopBound(n); i += FMAX.length()) {
-        FloatVector vx0 = FloatVector.fromArray(FMAX, x, offsetx + i);
-        FloatVector vy0 = FloatVector.fromArray(FMAX, y, offsety + i);
-        vsum0 = vx0.fma(vy0, vsum0);
+        FloatVector vx = FloatVector.fromArray(FMAX, x, offsetx + i);
+        FloatVector vy = FloatVector.fromArray(FMAX, y, offsety + i);
+        vsum = vx.fma(vy, vsum);
       }
-      sum += vsum0.reduceLanes(VectorOperators.ADD);
+      float sum = vsum.reduceLanes(VectorOperators.ADD);
       for (; i < n; i += 1) {
         sum += x[offsetx + i] * y[offsety + i];
       }
@@ -248,12 +268,13 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
   // Kept out of sdotK so that sdotK stays small enough to be inlined into
   // its callers, which matters for short vectors. Independent accumulators
   // let consecutive operations overlap instead of each waiting on the last.
-  private float sdotKUnrolled(int bound, float[] x, int offsetx, float[] y, int offsety) {
+  private float sdotKUnrolled(int n, float[] x, int offsetx, float[] y, int offsety) {
+    int i = 0;
     FloatVector vsum0 = FloatVector.zero(FMAX);
     FloatVector vsum1 = FloatVector.zero(FMAX);
     FloatVector vsum2 = FloatVector.zero(FMAX);
     FloatVector vsum3 = FloatVector.zero(FMAX);
-    for (int i = 0; i < bound; i += 4 * FMAX.length()) {
+    for (; i < loopBound(n, 4 * FMAX.length()); i += 4 * FMAX.length()) {
       FloatVector vx0 = FloatVector.fromArray(FMAX, x, offsetx + i);
       FloatVector vy0 = FloatVector.fromArray(FMAX, y, offsety + i);
       vsum0 = vx0.fma(vy0, vsum0);
@@ -267,7 +288,16 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
       FloatVector vy3 = FloatVector.fromArray(FMAX, y, offsety + i + 3 * FMAX.length());
       vsum3 = vx3.fma(vy3, vsum3);
     }
-    return vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < FMAX.loopBound(n); i += FMAX.length()) {
+      FloatVector vx0 = FloatVector.fromArray(FMAX, x, offsetx + i);
+      FloatVector vy0 = FloatVector.fromArray(FMAX, y, offsety + i);
+      vsum0 = vx0.fma(vy0, vsum0);
+    }
+    float sum = vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < n; i += 1) {
+      sum += x[offsetx + i] * y[offsety + i];
+    }
+    return sum;
   }
 
   protected void dgepdotTN(int m, int rows, int rowe, int n, int cols, int cole, int k, int is, int ie, double alpha, double[] a, int offseta, int lda, double[] b, int offsetb, int ldb, double beta, double[] c, int offsetc, int ldc) {
@@ -862,18 +892,16 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
 
   protected double dnrm2K(int n, double[] x, int offsetx, int incx) {
     if (incx == 1) {
-      int i = 0;
-      double sum = 0;
       if (n >= UNROLL_MIN_VECTORS * DMAX.length()) {
-        i = loopBound(n, 4 * DMAX.length());
-        sum = dnrm2KUnrolled(i, x, offsetx);
+        return Math.sqrt(dnrm2KUnrolled(n, x, offsetx));
       }
-      DoubleVector vsum0 = DoubleVector.zero(DMAX);
+      int i = 0;
+      DoubleVector vsum = DoubleVector.zero(DMAX);
       for (; i < DMAX.loopBound(n); i += DMAX.length()) {
         DoubleVector vx0 = DoubleVector.fromArray(DMAX, x, offsetx + i);
-        vsum0 = vx0.fma(vx0, vsum0);
+        vsum = vx0.fma(vx0, vsum);
       }
-      sum += vsum0.reduceLanes(VectorOperators.ADD);
+      double sum = vsum.reduceLanes(VectorOperators.ADD);
       for (; i < n; i += 1) {
         double x0 = x[offsetx + i];
         sum += x0 * x0;
@@ -887,12 +915,13 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
   // Kept out of dnrm2K so that dnrm2K stays small enough to be inlined into
   // its callers, which matters for short vectors. Independent accumulators
   // let consecutive operations overlap instead of each waiting on the last.
-  private double dnrm2KUnrolled(int bound, double[] x, int offsetx) {
+  private double dnrm2KUnrolled(int n, double[] x, int offsetx) {
+    int i = 0;
     DoubleVector vsum0 = DoubleVector.zero(DMAX);
     DoubleVector vsum1 = DoubleVector.zero(DMAX);
     DoubleVector vsum2 = DoubleVector.zero(DMAX);
     DoubleVector vsum3 = DoubleVector.zero(DMAX);
-    for (int i = 0; i < bound; i += 4 * DMAX.length()) {
+    for (; i < loopBound(n, 4 * DMAX.length()); i += 4 * DMAX.length()) {
       DoubleVector vx0 = DoubleVector.fromArray(DMAX, x, offsetx + i);
       vsum0 = vx0.fma(vx0, vsum0);
       DoubleVector vx1 = DoubleVector.fromArray(DMAX, x, offsetx + i + DMAX.length());
@@ -902,23 +931,30 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
       DoubleVector vx3 = DoubleVector.fromArray(DMAX, x, offsetx + i + 3 * DMAX.length());
       vsum3 = vx3.fma(vx3, vsum3);
     }
-    return vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < DMAX.loopBound(n); i += DMAX.length()) {
+      DoubleVector vx0 = DoubleVector.fromArray(DMAX, x, offsetx + i);
+      vsum0 = vx0.fma(vx0, vsum0);
+    }
+    double sum = vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < n; i += 1) {
+      double x0 = x[offsetx + i];
+      sum += x0 * x0;
+    }
+    return sum;
   }
 
   protected float snrm2K(int n, float[] x, int offsetx, int incx) {
     if (incx == 1) {
-      int i = 0;
-      float sum = 0;
       if (n >= UNROLL_MIN_VECTORS * FMAX.length()) {
-        i = loopBound(n, 4 * FMAX.length());
-        sum = snrm2KUnrolled(i, x, offsetx);
+        return (float)Math.sqrt(snrm2KUnrolled(n, x, offsetx));
       }
-      FloatVector vsum0 = FloatVector.zero(FMAX);
+      int i = 0;
+      FloatVector vsum = FloatVector.zero(FMAX);
       for (; i < FMAX.loopBound(n); i += FMAX.length()) {
         FloatVector vx0 = FloatVector.fromArray(FMAX, x, offsetx + i);
-        vsum0 = vx0.fma(vx0, vsum0);
+        vsum = vx0.fma(vx0, vsum);
       }
-      sum += vsum0.reduceLanes(VectorOperators.ADD);
+      float sum = vsum.reduceLanes(VectorOperators.ADD);
       for (; i < n; i += 1) {
         float x0 = x[offsetx + i];
         sum += x0 * x0;
@@ -932,12 +968,13 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
   // Kept out of snrm2K so that snrm2K stays small enough to be inlined into
   // its callers, which matters for short vectors. Independent accumulators
   // let consecutive operations overlap instead of each waiting on the last.
-  private float snrm2KUnrolled(int bound, float[] x, int offsetx) {
+  private float snrm2KUnrolled(int n, float[] x, int offsetx) {
+    int i = 0;
     FloatVector vsum0 = FloatVector.zero(FMAX);
     FloatVector vsum1 = FloatVector.zero(FMAX);
     FloatVector vsum2 = FloatVector.zero(FMAX);
     FloatVector vsum3 = FloatVector.zero(FMAX);
-    for (int i = 0; i < bound; i += 4 * FMAX.length()) {
+    for (; i < loopBound(n, 4 * FMAX.length()); i += 4 * FMAX.length()) {
       FloatVector vx0 = FloatVector.fromArray(FMAX, x, offsetx + i);
       vsum0 = vx0.fma(vx0, vsum0);
       FloatVector vx1 = FloatVector.fromArray(FMAX, x, offsetx + i + FMAX.length());
@@ -947,7 +984,16 @@ class VectorBLAS extends Java11BLAS implements JavaBLAS {
       FloatVector vx3 = FloatVector.fromArray(FMAX, x, offsetx + i + 3 * FMAX.length());
       vsum3 = vx3.fma(vx3, vsum3);
     }
-    return vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < FMAX.loopBound(n); i += FMAX.length()) {
+      FloatVector vx0 = FloatVector.fromArray(FMAX, x, offsetx + i);
+      vsum0 = vx0.fma(vx0, vsum0);
+    }
+    float sum = vsum0.add(vsum1).add(vsum2.add(vsum3)).reduceLanes(VectorOperators.ADD);
+    for (; i < n; i += 1) {
+      float x0 = x[offsetx + i];
+      sum += x0 * x0;
+    }
+    return sum;
   }
 
   protected void drotK(int n, double[] x, int offsetx, int incx, double[] y, int offsety, int incy, double c, double s) {
