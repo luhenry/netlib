@@ -76,7 +76,7 @@ public class DtprfsTest extends LAPACKTest {
         assertEquals(0, info.val);
 
         assertArrayEquals(x_expected, x_actual, Math.scalb(depsilon, Math.getExponent(getMaxValue(x_expected))));
-        assertArrayEquals(ferr_expected, ferr_actual, Math.scalb(depsilon, Math.getExponent(getMaxValue(ferr_expected))));
+        assertErrorBoundsEqual(ferr_expected, ferr_actual);
         // BERR should be near machine epsilon, but implementations can vary by small factors
         assertArrayEquals(berr_expected, berr_actual, depsilon * 10);
     }

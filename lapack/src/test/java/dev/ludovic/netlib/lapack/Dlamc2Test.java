@@ -59,6 +59,11 @@ public class Dlamc2Test extends LAPACKTest {
         intW emax_actual = new intW(0);
         doubleW rmax_actual = new doubleW(0.0);
 
+        // f2j's Dlamc2 caches its results in static fields but does not SAVE LRND, so only
+        // the first call in a JVM writes `rnd`; later calls leave it untouched. Prime the
+        // cache so that both calls below take the same path regardless of test order.
+        f2j.dlamc2(new intW(0), new intW(0), new booleanW(false), new doubleW(0.0), new intW(0), new doubleW(0.0), new intW(0), new doubleW(0.0));
+
         f2j.dlamc2(beta_expected, t_expected, rnd_expected, eps_expected, emin_expected, rmin_expected, emax_expected, rmax_expected);
         lapack.dlamc2(beta_actual, t_actual, rnd_actual, eps_actual, emin_actual, rmin_actual, emax_actual, rmax_actual);
 

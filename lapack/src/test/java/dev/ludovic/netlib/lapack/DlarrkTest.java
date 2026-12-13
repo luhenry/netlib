@@ -57,7 +57,8 @@ public class DlarrkTest extends LAPACKTest {
         lapack.dlarrk(N_SMALL, 1, gl, gu, d, 0, e2, 0, pivmin, reltol, w_actual, werr_actual, info_actual);
 
         assertEquals(info_expected.val, info_actual.val);
-        assertEquals(w_expected.val, w_actual.val, depsilon);
+        // Bisection only converges to within the returned error bound (reltol = 1e-8).
+        assertEquals(w_expected.val, w_actual.val, werr_expected.val + werr_actual.val);
         assertEquals(werr_expected.val, werr_actual.val, depsilon);
     }
 }

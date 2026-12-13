@@ -233,6 +233,21 @@ public class BLASTest {
   // double[m]
   protected final float[] sY = convertToFloat(dY);
 
+  // dX/dY/sX/sY repeated 4 times, long enough to reach the unrolled loops of
+  // the vectorized reductions for every vector width
+  protected final double[] dXlong = repeat(dX, 4);
+  protected final double[] dYlong = repeat(dY, 4);
+  protected final float[] sXlong = convertToFloat(dXlong);
+  protected final float[] sYlong = convertToFloat(dYlong);
+
+  private static double[] repeat(double[] src, int times) {
+    double[] result = new double[src.length * times];
+    for (int i = 0; i < times; i++) {
+      System.arraycopy(src, 0, result, i * src.length, src.length);
+    }
+    return result;
+  }
+
   // float[k, m]
   protected final float[] sgeAT = convertToFloat(dgeAT);
   // float[n, k]
