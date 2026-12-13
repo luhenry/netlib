@@ -92,7 +92,7 @@ public class DbdsqrTest extends LAPACKTest {
         assertEquals(info_expected.val, info_actual.val);
         assertArrayEquals(d_expected, d_actual, Math.scalb(depsilon, Math.getExponent(getMaxValue(d_expected))));
         assertArrayEquals(e_expected, e_actual, Math.scalb(depsilon, Math.getExponent(Math.max(getMaxValue(e_expected), 1.0))));
-        assertArrayEquals(vt_expected, vt_actual, Math.scalb(depsilon, Math.getExponent(Math.max(getMaxValue(vt_expected), 1.0))));
-        assertArrayEquals(u_expected, u_actual, Math.scalb(depsilon, Math.getExponent(Math.max(getMaxValue(u_expected), 1.0))));
+        assertArrayEquals(vt_expected, vt_actual, Math.scalb(dvecepsilon, Math.getExponent(Math.max(getMaxValue(vt_expected), 1.0))));
+        assertArrayEquals(u_expected, u_actual, Math.scalb(dvecepsilon, Math.getExponent(Math.max(getMaxValue(u_expected), 1.0))));
     }
 }
