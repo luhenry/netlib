@@ -166,7 +166,7 @@ jobs:
     strategy:
       matrix:
         jdk: [11, 17, 21, 25]
-        runs-on: [macos-15-intel, macos-26]
+        runs-on: [macos-26]
     steps:
     - uses: actions/checkout@v4
     - name: Cache M2 local repository
