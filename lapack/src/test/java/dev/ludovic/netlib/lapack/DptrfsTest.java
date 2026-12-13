@@ -79,7 +79,7 @@ public class DptrfsTest extends LAPACKTest {
         assertEquals(0, info.val);
 
         assertArrayEquals(x_expected, x_actual, Math.scalb(depsilon, Math.getExponent(getMaxValue(x_expected))));
-        assertArrayEquals(ferr_expected, ferr_actual, Math.scalb(depsilon, Math.getExponent(getMaxValue(ferr_expected))));
-        assertArrayEquals(berr_expected, berr_actual, Math.scalb(depsilon, Math.getExponent(getMaxValue(berr_expected))));
+        assertErrorBoundsEqual(ferr_expected, ferr_actual);
+        assertErrorBoundsEqual(berr_expected, berr_actual);
     }
 }

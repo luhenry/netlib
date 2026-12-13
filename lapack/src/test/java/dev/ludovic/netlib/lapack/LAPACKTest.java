@@ -44,6 +44,11 @@ public class LAPACKTest {
   final static double depsilon = 1e-14d;
   final static float sepsilon = 1e-5f;
 
+  // Singular vectors and eigenvectors are only determined to about eps * ||A|| / gap,
+  // and optimized BLAS kernels (e.g. OpenBLAS FMA/SVE kernels on arm64) legitimately
+  // change their last few digits relative to the F2j reference.
+  final static double dvecepsilon = 1e-12d;
+
   final static LAPACK f2j = F2jLAPACK.getInstance();
 
   protected final int N = 50;
@@ -80,6 +85,21 @@ public class LAPACKTest {
     );
 
     return instances;
+  }
+
+  // Forward and backward error bounds (FERR/BERR) are estimates computed from residuals
+  // at rounding level, so a different BLAS can change them by small factors. Only check
+  // that they agree in order of magnitude.
+  protected static void assertErrorBoundsEqual(double[] expected, double[] actual) {
+    assertEquals(expected.length, actual.length);
+    for (int i = 0; i < expected.length; i++) {
+      double e = expected[i], a = actual[i];
+      if (Math.abs(e - a) <= depsilon) {
+        continue;
+      }
+      assertTrue(a > 0.0 && e > 0.0 && a <= 10.0 * e && e <= 10.0 * a,
+          "error bound at index " + i + " differs by more than an order of magnitude, expected: <" + e + "> but was: <" + a + ">");
+    }
   }
 
 }
