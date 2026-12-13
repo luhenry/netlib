@@ -126,8 +126,6 @@ jobs:
     runs-on: ${{ matrix.runs-on }}
     needs: [build-jar]
     strategy:
-      # TEMPORARY (RISC-V diagnostics): don't let other jobs cancel the RISC-V ones.
-      fail-fast: false
       matrix:
         jdk: [8, 11, 17, 21, 25]
         runs-on: [ubuntu-24.04, ubuntu-24.04-arm, ubuntu-24.04-riscv]
@@ -158,47 +156,8 @@ jobs:
       with:
         java-version: ${{ matrix.jdk }}
         distribution: temurin
-    # TEMPORARY (RISC-V diagnostics): the test JVMs abort right after loading the JNI
-    # libraries on the RISC-V runners. Collect enough information to find out why.
-    - name: "Diagnostics: environment (RISC-V)"
-      if: matrix.runs-on == 'ubuntu-24.04-riscv'
-      run: |
-        uname -a
-        cat /proc/cpuinfo | head -40
-        dpkg -l | grep -Ei 'openblas|arpack|libgfortran|libc6 '
-        update-alternatives --display libblas.so.3-riscv64-linux-gnu || true
-        update-alternatives --display liblapack.so.3-riscv64-linux-gnu || true
-        java -version
-        cat /proc/sys/kernel/core_pattern
-        sudo apt-get -y install gdb systemd-coredump > /dev/null || true
     - name: Test
-      env:
-        OPENBLAS_VERBOSE: ${{ matrix.runs-on == 'ubuntu-24.04-riscv' && '2' || '0' }}
       run: mvn --batch-mode --no-transfer-progress --projects test-utils,blas,lapack,arpack test --fail-at-end -Dmaven.main.skip=true -Dmaven.antrun.skip=true
-    - name: "Diagnostics: core dumps (RISC-V)"
-      if: failure() && matrix.runs-on == 'ubuntu-24.04-riscv'
-      run: |
-        coredumpctl list --no-pager || true
-        coredumpctl info --no-pager -1 | head -200 || true
-        for c in $(find . -maxdepth 3 -name 'core*' -type f); do
-          echo "=== $c"; gdb -q -batch -ex 'thread apply all bt 20' "$(command -v java)" "$c" | head -200
-        done
-    - name: "Diagnostics: BLAS with OPENBLAS_CORETYPE=RISCV64_GENERIC (RISC-V)"
-      if: failure() && matrix.runs-on == 'ubuntu-24.04-riscv'
-      continue-on-error: true
-      env:
-        OPENBLAS_CORETYPE: RISCV64_GENERIC
-        OPENBLAS_VERBOSE: 2
-      run: mvn --batch-mode --no-transfer-progress --projects test-utils,blas test -Dmaven.main.skip=true -Dmaven.antrun.skip=true
-    - name: "Diagnostics: upload surefire reports (RISC-V)"
-      if: failure() && matrix.runs-on == 'ubuntu-24.04-riscv'
-      uses: actions/upload-artifact@v4
-      with:
-        name: surefire-reports-riscv-jdk${{ matrix.jdk }}
-        path: |
-          **/target/surefire-reports/**
-          **/hs_err_pid*.log
-        if-no-files-found: warn
 
   test-macos:
     name: "Test: runs-on: ${{ matrix.runs-on }}, jdk: ${{ matrix.jdk }}"
